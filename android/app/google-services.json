@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "284348460541",
+    "project_id": "smartcr-27aa4",
+    "storage_bucket": "smartcr-27aa4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:284348460541:android:eddcf671d2537f66c33d94",
+        "android_client_info": {
+          "package_name": "com.example.smart_cr"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD3tPEJqvisIY9rroEw7nt624czDxKxihs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
