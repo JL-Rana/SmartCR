@@ -64,6 +64,22 @@ class ClassRequestService {
     });
   }
 
+  // ---------- CR: একটা course-এর request history ----------
+
+  /// নির্দিষ্ট course-এ এই CR-এর করা সব request (live stream)।
+  /// `crUid` শর্তটা Firestore rules-এর সাথে মেলার জন্য জরুরি।
+  /// দুটোই `==` শর্ত, তাই আলাদা composite index লাগে না।
+  Stream<QuerySnapshot<Map<String, dynamic>>> courseRequestsStream({
+    required String courseId,
+    required String crUid,
+  }) {
+    return _db
+        .collection('class_requests')
+        .where('courseId', isEqualTo: courseId)
+        .where('crUid', isEqualTo: crUid)
+        .snapshots();
+  }
+
   // ---------- Teacher: request দেখা ----------
 
   /// এই teacher-এর email-এ assign করা সব request (live stream)।

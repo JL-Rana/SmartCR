@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../services/course_service.dart';
-import 'create_class_request_screen.dart';
+import 'course_details_screen.dart';
 
 class MyCoursesScreen extends StatefulWidget {
   const MyCoursesScreen({super.key});
@@ -96,39 +96,47 @@ class _CourseCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       color: colors.surfaceContainerHighest,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              field('courseName'),
-              style:
-                  textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        // card-এর যেকোনো জায়গায় ট্যাপ করলে Course Details খোলে
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => CourseDetailsScreen(
+                courseId: courseId,
+                courseName: field('courseName'),
+                courseCode: field('courseCode'),
+                teacherEmail: field('teacherEmail'),
+                department: field('department'),
+              ),
             ),
-            const SizedBox(height: 12),
-            Text('Code: ${field('courseCode')}'),
-            const SizedBox(height: 4),
-            Text('Teacher: ${field('teacherEmail')}'),
-            const SizedBox(height: 4),
-            Text('Department: ${field('department')}'),
-            const SizedBox(height: 16),
-            FilledButton.tonalIcon(
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => CreateClassRequestScreen(
-                      courseId: courseId,
-                      courseName: field('courseName'),
-                      teacherEmail: field('teacherEmail'),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      field('courseName'),
+                      style: textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                   ),
-                );
-              },
-              icon: const Icon(Icons.event_available_outlined),
-              label: const Text('Class Request'),
-            ),
-          ],
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text('Code: ${field('courseCode')}'),
+              const SizedBox(height: 4),
+              Text('Teacher: ${field('teacherEmail')}'),
+              const SizedBox(height: 4),
+              Text('Department: ${field('department')}'),
+            ],
+          ),
         ),
       ),
     );
