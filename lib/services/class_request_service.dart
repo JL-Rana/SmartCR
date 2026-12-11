@@ -11,7 +11,8 @@ class ClassRequestService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  /// নতুন class request তৈরি করে `class_requests` collection-এ সেভ করে।
+  // ---------- CR: নতুন request তৈরি (আগের মতোই) ----------
+
   Future<void> createRequest({
     required String courseName,
     required String teacherEmail,
@@ -21,20 +22,17 @@ class ClassRequestService {
     required String roomNumber,
     required String note,
   }) async {
-    // ১. বর্তমান user-এর UID
     final user = _auth.currentUser;
     if (user == null) {
       throw RequestException('You are not logged in. Please log in again.');
     }
 
-    // ২. users collection থেকে CR-এর নাম
     final userDoc = await _db.collection('users').doc(user.uid).get();
     if (!userDoc.exists) {
       throw RequestException('Your profile was not found. Please log in again.');
     }
     final crName = (userDoc.data()?['name'] ?? '') as String;
 
-    // ৩. request সেভ
     await _db.collection('class_requests').add({
       'courseName': courseName,
       'teacherEmail': teacherEmail,
@@ -50,7 +48,49 @@ class ClassRequestService {
     });
   }
 
-  /// যেকোনো error থেকে ব্যবহারকারীর বোধগম্য বার্তা তৈরি করে।
+  // ---------- Teacher: request দেখা ----------
+
+  /// এই teacher-এর email-এ assign করা সব request (live stream)।
+  /// শুধু একটা where থাকায় আলাদা index তৈরি করতে হয় না।
+  Stream<QuerySnapshot<Map<String, dynamic>>> teacherRequestsStream(
+      String teacherEmail) {
+    return _db
+        .collection('class_requests')
+        .where('teacherEmail', isEqualTo: teacherEmail.toLowerCase())
+        .snapshots();
+  }
+
+  /// একটা নির্দিষ্ট request-এর live stream (details screen-এর জন্য)।
+  Stream<DocumentSnapshot<Map<String, dynamic>>> requestStream(
+      String requestId) {
+    return _db.collection('class_requests').doc(requestId).snapshots();
+  }
+
+  // ---------- Teacher: Approve / Reject ----------
+
+  /// [newStatus] হতে হবে 'approved' অথবা 'rejected'।
+  /// pending ছাড়া অন্য অবস্থায় থাকলে Firestore rules update আটকে দেবে।
+  Future<void> updateStatus({
+    required String requestId,
+    required String newStatus,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw RequestException('You are not logged in. Please log in again.');
+    }
+    if (newStatus != 'approved' && newStatus != 'rejected') {
+      throw RequestException('Invalid status.');
+    }
+
+    await _db.collection('class_requests').doc(requestId).update({
+      'status': newStatus,
+      'reviewedAt': FieldValue.serverTimestamp(),
+      'reviewedBy': user.uid,
+    });
+  }
+
+  // ---------- Error বার্তা ----------
+
   static String errorMessage(Object e) {
     if (e is RequestException) {
       return e.message;
@@ -58,12 +98,14 @@ class ClassRequestService {
     if (e is FirebaseException) {
       switch (e.code) {
         case 'permission-denied':
-          return 'You do not have permission to create a request. '
-              'Please check the Firestore rules.';
+          return 'Permission denied. The request may already be reviewed, '
+              'or you are not allowed to do this action.';
         case 'unavailable':
           return 'No internet connection. Please try again.';
+        case 'not-found':
+          return 'This request no longer exists.';
         default:
-          return 'Could not submit the request (${e.code}). Please try again.';
+          return 'Something went wrong (${e.code}). Please try again.';
       }
     }
     return 'Something went wrong. Please try again.';
