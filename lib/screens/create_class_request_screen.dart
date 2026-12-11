@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 import '../services/class_request_service.dart';
 
 class CreateClassRequestScreen extends StatefulWidget {
-  /// Course থেকে এলে এই তিনটি দেওয়া থাকে; নইলে null (আগের মতো খালি ফর্ম)।
-  final String? courseId;
-  final String? courseName;
-  final String? teacherEmail;
+  /// My Courses-এর card থেকে এই তিনটি আসে।
+  final String courseId;
+  final String courseName;
+  final String teacherEmail;
 
   const CreateClassRequestScreen({
     super.key,
-    this.courseId,
-    this.courseName,
-    this.teacherEmail,
+    required this.courseId,
+    required this.courseName,
+    required this.teacherEmail,
   });
 
   @override
@@ -25,6 +25,7 @@ class _CreateClassRequestScreenState extends State<CreateClassRequestScreen> {
 
   final _courseController = TextEditingController();
   final _teacherEmailController = TextEditingController();
+  final _buildingController = TextEditingController();
   final _roomController = TextEditingController();
   final _noteController = TextEditingController();
 
@@ -41,20 +42,18 @@ class _CreateClassRequestScreenState extends State<CreateClassRequestScreen> {
   bool _isLoading = false;
   String? _errorMessage;
 
-  /// Course থেকে খোলা হলে Course Name ও Teacher Email লক থাকবে।
-  bool get _fromCourse => widget.courseId != null;
-
   @override
   void initState() {
     super.initState();
-    _courseController.text = widget.courseName ?? '';
-    _teacherEmailController.text = widget.teacherEmail ?? '';
+    _courseController.text = widget.courseName;
+    _teacherEmailController.text = widget.teacherEmail;
   }
 
   @override
   void dispose() {
     _courseController.dispose();
     _teacherEmailController.dispose();
+    _buildingController.dispose();
     _roomController.dispose();
     _noteController.dispose();
     _dateController.dispose();
@@ -135,10 +134,11 @@ class _CreateClassRequestScreenState extends State<CreateClassRequestScreen> {
         courseName: _courseController.text.trim(),
         // email ছোট হাতের অক্ষরে সেভ করি, পরে মেলানো সহজ হবে
         teacherEmail: _teacherEmailController.text.trim().toLowerCase(),
+        buildingName: _buildingController.text.trim(),
+        roomNumber: _roomController.text.trim(),
         classDate: _formatDate(_selectedDate!),
         startTime: _formatTime(_startTime!),
         endTime: _formatTime(_endTime!),
-        roomNumber: _roomController.text.trim(),
         note: _noteController.text.trim(),
       );
 
@@ -179,15 +179,14 @@ class _CreateClassRequestScreenState extends State<CreateClassRequestScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Course Name: course থেকে আসে, বদলানো যায় না
                     TextFormField(
                       controller: _courseController,
-                      readOnly: _fromCourse,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
+                      readOnly: true,
+                      decoration: const InputDecoration(
                         labelText: 'Course Name',
-                        prefixIcon: const Icon(Icons.menu_book_outlined),
-                        suffixIcon:
-                            _fromCourse ? const Icon(Icons.lock_outline) : null,
+                        prefixIcon: Icon(Icons.menu_book_outlined),
+                        suffixIcon: Icon(Icons.lock_outline),
                       ),
                       validator: (value) {
                         if ((value?.trim() ?? '').isEmpty) {
@@ -197,15 +196,15 @@ class _CreateClassRequestScreenState extends State<CreateClassRequestScreen> {
                       },
                     ),
                     const SizedBox(height: 16),
+                    // Teacher Email: course থেকে আসে, বদলানো যায় না
                     TextFormField(
                       controller: _teacherEmailController,
-                      readOnly: _fromCourse,
+                      readOnly: true,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: InputDecoration(
+                      decoration: const InputDecoration(
                         labelText: 'Teacher Email',
-                        prefixIcon: const Icon(Icons.email_outlined),
-                        suffixIcon:
-                            _fromCourse ? const Icon(Icons.lock_outline) : null,
+                        prefixIcon: Icon(Icons.email_outlined),
+                        suffixIcon: Icon(Icons.lock_outline),
                       ),
                       validator: (value) {
                         final text = value?.trim() ?? '';
@@ -213,6 +212,35 @@ class _CreateClassRequestScreenState extends State<CreateClassRequestScreen> {
                         final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
                         if (!emailRegex.hasMatch(text)) {
                           return 'Please enter a valid email';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _buildingController,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Building Name',
+                        prefixIcon: Icon(Icons.apartment_outlined),
+                      ),
+                      validator: (value) {
+                        if ((value?.trim() ?? '').isEmpty) {
+                          return 'Please enter the building name';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _roomController,
+                      decoration: const InputDecoration(
+                        labelText: 'Room Number',
+                        prefixIcon: Icon(Icons.meeting_room_outlined),
+                      ),
+                      validator: (value) {
+                        if ((value?.trim() ?? '').isEmpty) {
+                          return 'Please enter the room number';
                         }
                         return null;
                       },
@@ -265,20 +293,6 @@ class _CreateClassRequestScreenState extends State<CreateClassRequestScreen> {
                         if (_startTime != null &&
                             _minutes(_endTime!) <= _minutes(_startTime!)) {
                           return 'End time must be after start time';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _roomController,
-                      decoration: const InputDecoration(
-                        labelText: 'Room Number',
-                        prefixIcon: Icon(Icons.meeting_room_outlined),
-                      ),
-                      validator: (value) {
-                        if ((value?.trim() ?? '').isEmpty) {
-                          return 'Please enter the room number';
                         }
                         return null;
                       },

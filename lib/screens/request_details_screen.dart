@@ -106,6 +106,9 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
             final data = snapshot.data!.data()!;
             String field(String key) => (data[key] ?? '') as String;
 
+            // পুরনো request-এ নতুন field না থাকলে "-" দেখাই
+            String show(String key) => field(key).isEmpty ? '-' : field(key);
+
             final status = field('status');
             final note = field('note');
             final colors = Theme.of(context).colorScheme;
@@ -141,14 +144,19 @@ class _RequestDetailsScreenState extends State<RequestDetailsScreen> {
                             ],
                           ),
                           const SizedBox(height: 20),
-                          _InfoRow(label: 'CR Name', value: field('crName')),
+                          _InfoRow(label: 'CR Name', value: show('crName')),
+                          _InfoRow(label: 'Department', value: show('department')),
+                          _InfoRow(label: 'Season', value: show('season')),
                           _InfoRow(
                               label: 'Teacher Email',
-                              value: field('teacherEmail')),
-                          _InfoRow(label: 'Class Date', value: field('classDate')),
-                          _InfoRow(label: 'Start Time', value: field('startTime')),
-                          _InfoRow(label: 'End Time', value: field('endTime')),
-                          _InfoRow(label: 'Room Number', value: field('roomNumber')),
+                              value: show('teacherEmail')),
+                          _InfoRow(
+                              label: 'Building Name',
+                              value: show('buildingName')),
+                          _InfoRow(label: 'Room Number', value: show('roomNumber')),
+                          _InfoRow(label: 'Class Date', value: show('classDate')),
+                          _InfoRow(label: 'Start Time', value: show('startTime')),
+                          _InfoRow(label: 'End Time', value: show('endTime')),
                           _InfoRow(
                             label: 'Note',
                             value: note.isEmpty ? 'No note provided' : note,

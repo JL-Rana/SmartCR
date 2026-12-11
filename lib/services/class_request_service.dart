@@ -13,15 +13,17 @@ class ClassRequestService {
 
   // ---------- CR: নতুন request তৈরি ----------
 
-  /// [courseId] দেওয়া থাকলে request-টি ওই course-এর সাথে যুক্ত হয়।
+  /// CR-এর নাম, Department ও Season `users/{uid}` profile থেকে নিয়ে
+  /// request-এর সাথে সেভ করে।
   Future<void> createRequest({
-    String? courseId,
+    required String courseId,
     required String courseName,
     required String teacherEmail,
+    required String buildingName,
+    required String roomNumber,
     required String classDate, // যেমন: 2026-12-15
     required String startTime, // যেমন: 09:30 (24 ঘণ্টা)
     required String endTime, // যেমন: 11:00
-    required String roomNumber,
     required String note,
   }) async {
     final user = _auth.currentUser;
@@ -29,21 +31,31 @@ class ClassRequestService {
       throw RequestException('You are not logged in. Please log in again.');
     }
 
+    // CR-এর profile
     final userDoc = await _db.collection('users').doc(user.uid).get();
-    if (!userDoc.exists) {
+    final profile = userDoc.data();
+    if (profile == null) {
       throw RequestException('Your profile was not found. Please log in again.');
     }
-    final crName = (userDoc.data()?['name'] ?? '') as String;
+    final crName = (profile['name'] ?? '') as String;
+    final department = (profile['department'] ?? '') as String;
+    final season = (profile['season'] ?? '') as String;
+    if (department.isEmpty || season.isEmpty) {
+      throw RequestException(
+          'Your profile has no department or season. Please log out and log in again.');
+    }
 
     await _db.collection('class_requests').add({
-      // null হলে field-টি document-এ যাবে না
-      'courseId': ?courseId,
+      'courseId': courseId,
       'courseName': courseName,
       'teacherEmail': teacherEmail,
+      'department': department,
+      'season': season,
+      'buildingName': buildingName,
+      'roomNumber': roomNumber,
       'classDate': classDate,
       'startTime': startTime,
       'endTime': endTime,
-      'roomNumber': roomNumber,
       'note': note,
       'crUid': user.uid,
       'crName': crName,
@@ -54,6 +66,7 @@ class ClassRequestService {
 
   // ---------- Teacher: request দেখা ----------
 
+  /// এই teacher-এর email-এ assign করা সব request (live stream)।
   Stream<QuerySnapshot<Map<String, dynamic>>> teacherRequestsStream(
       String teacherEmail) {
     return _db
@@ -62,6 +75,7 @@ class ClassRequestService {
         .snapshots();
   }
 
+  /// একটা নির্দিষ্ট request-এর live stream (details screen-এর জন্য)।
   Stream<DocumentSnapshot<Map<String, dynamic>>> requestStream(
       String requestId) {
     return _db.collection('class_requests').doc(requestId).snapshots();
@@ -69,6 +83,8 @@ class ClassRequestService {
 
   // ---------- Teacher: Approve / Reject ----------
 
+  /// [newStatus] হতে হবে 'approved' অথবা 'rejected'।
+  /// pending ছাড়া অন্য অবস্থায় থাকলে Firestore rules update আটকে দেবে।
   Future<void> updateStatus({
     required String requestId,
     required String newStatus,
