@@ -97,6 +97,32 @@ class ClassRequestService {
     return _db.collection('class_requests').doc(requestId).snapshots();
   }
 
+  // ---------- Teacher: আজকের ক্লাস ----------
+
+  /// আজকের তারিখ, ঠিক সেই ফরম্যাটে যেভাবে `classDate` সেভ হয়:
+  /// "yyyy-MM-dd" (ফোনের স্থানীয় সময়, মাস ও দিন দুই অঙ্কে), যেমন 2026-12-11।
+  /// এটা create_class_request_screen.dart-এর `_formatDate`-এর সাথে মেলে।
+  static String todayDateString() {
+    final now = DateTime.now();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${now.year}-${two(now.month)}-${two(now.day)}';
+  }
+
+  /// এই teacher-এর approved ক্লাস, যার তারিখ [date] (live stream)।
+  /// তিনটিই `==` শর্ত, কোনো orderBy নেই, তাই composite index লাগে না।
+  /// Start time অনুযায়ী সাজানো screen-এ হয়।
+  Stream<QuerySnapshot<Map<String, dynamic>>> todayClassesStream({
+    required String teacherEmail,
+    required String date,
+  }) {
+    return _db
+        .collection('class_requests')
+        .where('teacherEmail', isEqualTo: teacherEmail.toLowerCase())
+        .where('status', isEqualTo: 'approved')
+        .where('classDate', isEqualTo: date)
+        .snapshots();
+  }
+
   // ---------- Teacher: Approve / Reject ----------
 
   /// [newStatus] হতে হবে 'approved' অথবা 'rejected'।
