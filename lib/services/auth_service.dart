@@ -6,11 +6,14 @@ class AuthService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
   /// নতুন account তৈরি করে এবং users collection-এ তথ্য সেভ করে।
+  /// CR ও Student-এর জন্য [department] ও [season] দিতে হয়।
   Future<void> register({
     required String name,
     required String email,
     required String password,
     required String role,
+    String? department,
+    String? season,
   }) async {
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email,
@@ -24,6 +27,9 @@ class AuthService {
         'name': name,
         'email': email,
         'role': role,
+        // null হলে field-টি document-এ যাবে না
+        'department': ?department,
+        'season': ?season,
         'createdAt': FieldValue.serverTimestamp(),
       });
     } catch (e) {
@@ -31,6 +37,21 @@ class AuthService {
       await user.delete();
       rethrow;
     }
+  }
+
+  /// পুরনো account-এর profile-এ Department ও Season যোগ করে (একবারই)।
+  Future<void> completeProfile({
+    required String department,
+    required String season,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw Exception('Not logged in');
+    }
+    await _db.collection('users').doc(user.uid).update({
+      'department': department,
+      'season': season,
+    });
   }
 
   Future<void> login({
@@ -66,5 +87,20 @@ class AuthService {
       default:
         return 'Authentication failed (${e.code}). Please try again.';
     }
+  }
+
+  /// Profile সেভের error-কে সহজ বার্তায় রূপান্তর করে।
+  static String profileErrorMessage(Object e) {
+    if (e is FirebaseException) {
+      switch (e.code) {
+        case 'permission-denied':
+          return 'Permission denied. Your profile may already be completed.';
+        case 'unavailable':
+          return 'No internet connection. Please try again.';
+        default:
+          return 'Could not save your profile (${e.code}). Please try again.';
+      }
+    }
+    return 'Something went wrong. Please try again.';
   }
 }

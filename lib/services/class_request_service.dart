@@ -11,9 +11,11 @@ class ClassRequestService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  // ---------- CR: নতুন request তৈরি (আগের মতোই) ----------
+  // ---------- CR: নতুন request তৈরি ----------
 
+  /// [courseId] দেওয়া থাকলে request-টি ওই course-এর সাথে যুক্ত হয়।
   Future<void> createRequest({
+    String? courseId,
     required String courseName,
     required String teacherEmail,
     required String classDate, // যেমন: 2026-12-15
@@ -34,6 +36,8 @@ class ClassRequestService {
     final crName = (userDoc.data()?['name'] ?? '') as String;
 
     await _db.collection('class_requests').add({
+      // null হলে field-টি document-এ যাবে না
+      'courseId': ?courseId,
       'courseName': courseName,
       'teacherEmail': teacherEmail,
       'classDate': classDate,
@@ -50,8 +54,6 @@ class ClassRequestService {
 
   // ---------- Teacher: request দেখা ----------
 
-  /// এই teacher-এর email-এ assign করা সব request (live stream)।
-  /// শুধু একটা where থাকায় আলাদা index তৈরি করতে হয় না।
   Stream<QuerySnapshot<Map<String, dynamic>>> teacherRequestsStream(
       String teacherEmail) {
     return _db
@@ -60,7 +62,6 @@ class ClassRequestService {
         .snapshots();
   }
 
-  /// একটা নির্দিষ্ট request-এর live stream (details screen-এর জন্য)।
   Stream<DocumentSnapshot<Map<String, dynamic>>> requestStream(
       String requestId) {
     return _db.collection('class_requests').doc(requestId).snapshots();
@@ -68,8 +69,6 @@ class ClassRequestService {
 
   // ---------- Teacher: Approve / Reject ----------
 
-  /// [newStatus] হতে হবে 'approved' অথবা 'rejected'।
-  /// pending ছাড়া অন্য অবস্থায় থাকলে Firestore rules update আটকে দেবে।
   Future<void> updateStatus({
     required String requestId,
     required String newStatus,

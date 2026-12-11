@@ -2,7 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../constants/academic_info.dart';
 import '../services/auth_service.dart';
+import 'complete_profile_screen.dart';
 import 'cr_dashboard.dart';
 import 'login_screen.dart';
 import 'student_dashboard.dart';
@@ -48,6 +50,14 @@ class AuthGate extends StatelessWidget {
             final data = userSnapshot.data!.data()!;
             final name = (data['name'] ?? '') as String;
             final role = (data['role'] ?? '') as String;
+            final department = (data['department'] ?? '') as String;
+            final season = (data['season'] ?? '') as String;
+
+            // পুরনো CR/Student account-এ Department/Season না থাকলে আগে সেটা নিই
+            if (roleNeedsAcademicInfo(role) &&
+                (department.isEmpty || season.isEmpty)) {
+              return const CompleteProfileScreen();
+            }
 
             switch (role) {
               case 'CR':

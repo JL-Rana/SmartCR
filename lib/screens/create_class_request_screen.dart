@@ -3,7 +3,17 @@ import 'package:flutter/material.dart';
 import '../services/class_request_service.dart';
 
 class CreateClassRequestScreen extends StatefulWidget {
-  const CreateClassRequestScreen({super.key});
+  /// Course থেকে এলে এই তিনটি দেওয়া থাকে; নইলে null (আগের মতো খালি ফর্ম)।
+  final String? courseId;
+  final String? courseName;
+  final String? teacherEmail;
+
+  const CreateClassRequestScreen({
+    super.key,
+    this.courseId,
+    this.courseName,
+    this.teacherEmail,
+  });
 
   @override
   State<CreateClassRequestScreen> createState() =>
@@ -30,6 +40,16 @@ class _CreateClassRequestScreenState extends State<CreateClassRequestScreen> {
 
   bool _isLoading = false;
   String? _errorMessage;
+
+  /// Course থেকে খোলা হলে Course Name ও Teacher Email লক থাকবে।
+  bool get _fromCourse => widget.courseId != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _courseController.text = widget.courseName ?? '';
+    _teacherEmailController.text = widget.teacherEmail ?? '';
+  }
 
   @override
   void dispose() {
@@ -111,6 +131,7 @@ class _CreateClassRequestScreenState extends State<CreateClassRequestScreen> {
 
     try {
       await ClassRequestService().createRequest(
+        courseId: widget.courseId,
         courseName: _courseController.text.trim(),
         // email ছোট হাতের অক্ষরে সেভ করি, পরে মেলানো সহজ হবে
         teacherEmail: _teacherEmailController.text.trim().toLowerCase(),
@@ -127,7 +148,7 @@ class _CreateClassRequestScreenState extends State<CreateClassRequestScreen> {
           content: Text('Class request submitted successfully!'),
         ),
       );
-      Navigator.of(context).pop(); // Dashboard-এ ফিরে যাই
+      Navigator.of(context).pop();
       return;
     } catch (e) {
       _errorMessage = ClassRequestService.errorMessage(e);
@@ -160,10 +181,13 @@ class _CreateClassRequestScreenState extends State<CreateClassRequestScreen> {
                   children: [
                     TextFormField(
                       controller: _courseController,
+                      readOnly: _fromCourse,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Course Name',
-                        prefixIcon: Icon(Icons.menu_book_outlined),
+                        prefixIcon: const Icon(Icons.menu_book_outlined),
+                        suffixIcon:
+                            _fromCourse ? const Icon(Icons.lock_outline) : null,
                       ),
                       validator: (value) {
                         if ((value?.trim() ?? '').isEmpty) {
@@ -175,10 +199,13 @@ class _CreateClassRequestScreenState extends State<CreateClassRequestScreen> {
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _teacherEmailController,
+                      readOnly: _fromCourse,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Teacher Email',
-                        prefixIcon: Icon(Icons.email_outlined),
+                        prefixIcon: const Icon(Icons.email_outlined),
+                        suffixIcon:
+                            _fromCourse ? const Icon(Icons.lock_outline) : null,
                       ),
                       validator: (value) {
                         final text = value?.trim() ?? '';

@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../constants/academic_info.dart';
 import '../services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -16,9 +17,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
+  final _seasonController = TextEditingController();
 
   final List<String> _roles = ['CR', 'Teacher', 'Student'];
   String? _selectedRole;
+  String? _selectedDepartment;
 
   bool _isLoading = false;
   bool _hidePassword = true;
@@ -30,11 +33,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
+    _seasonController.dispose();
     super.dispose();
   }
 
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
+
+    final needsInfo = roleNeedsAcademicInfo(_selectedRole!);
 
     setState(() {
       _isLoading = true;
@@ -47,6 +53,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
         role: _selectedRole!,
+        department: needsInfo ? _selectedDepartment : null,
+        season: needsInfo ? _seasonController.text.trim() : null,
       );
       // সফল হলে এই screen বন্ধ করি; AuthGate dashboard দেখাবে।
       if (mounted) {
@@ -67,6 +75,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final needsInfo = roleNeedsAcademicInfo(_selectedRole ?? '');
 
     return Scaffold(
       appBar: AppBar(title: const Text('Create Account')),
@@ -116,7 +125,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
-                      value: _selectedRole,
+                      initialValue: _selectedRole,
                       decoration: const InputDecoration(
                         labelText: 'User Role',
                         prefixIcon: Icon(Icons.badge_outlined),
@@ -130,6 +139,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           value == null ? 'Please select a role' : null,
                     ),
                     const SizedBox(height: 16),
+
+                    // CR ও Student হলে Department ও Season দেখাই
+                    if (needsInfo) ...[
+                      DropdownButtonFormField<String>(
+                        initialValue: _selectedDepartment,
+                        decoration: const InputDecoration(
+                          labelText: 'Department',
+                          prefixIcon: Icon(Icons.apartment_outlined),
+                        ),
+                        items: departments
+                            .map((d) =>
+                                DropdownMenuItem(value: d, child: Text(d)))
+                            .toList(),
+                        onChanged: (value) =>
+                            setState(() => _selectedDepartment = value),
+                        validator: (value) =>
+                            value == null ? 'Please select your department' : null,
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _seasonController,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Season (e.g. 2023-24)',
+                          prefixIcon: Icon(Icons.event_note_outlined),
+                        ),
+                        validator: (value) {
+                          if ((value?.trim() ?? '').isEmpty) {
+                            return 'Please enter your season';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _hidePassword,
