@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/dashboard_scaffold.dart';
+import '../widgets/student_today_classes_section.dart';
 import 'enroll_course_screen.dart';
 import 'student_my_courses_screen.dart';
 
@@ -43,6 +44,8 @@ class StudentDashboard extends StatelessWidget {
             icon: const Icon(Icons.library_books_outlined),
             label: const Text('My Courses'),
           ),
+          const SizedBox(height: 24),
+          const StudentTodayClassesSection(),
         ],
       ),
     );
