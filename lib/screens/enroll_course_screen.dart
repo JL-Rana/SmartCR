@@ -12,6 +12,7 @@ class EnrollCourseScreen extends StatefulWidget {
 class _EnrollCourseScreenState extends State<EnrollCourseScreen> {
   final _service = EnrollmentService();
   final _codeController = TextEditingController();
+  final _registrationNumberController = TextEditingController();
   final _enrollmentCodeController = TextEditingController();
 
   List<Map<String, dynamic>>? _courses; // null = এখনো search করা হয়নি
@@ -24,6 +25,7 @@ class _EnrollCourseScreenState extends State<EnrollCourseScreen> {
   @override
   void dispose() {
     _codeController.dispose();
+    _registrationNumberController.dispose();
     _enrollmentCodeController.dispose();
     super.dispose();
   }
@@ -60,6 +62,12 @@ class _EnrollCourseScreenState extends State<EnrollCourseScreen> {
     final selected = _selected;
     if (selected == null) return;
 
+    // শুরু ও শেষের ফাঁকা জায়গা বাদ দিয়ে দেখি
+    if (_registrationNumberController.text.trim().isEmpty) {
+      setState(() =>
+          _errorMessage = 'Please enter your university registration number');
+      return;
+    }
     if (_enrollmentCodeController.text.trim().isEmpty) {
       setState(() => _errorMessage = 'Please enter the enrollment code');
       return;
@@ -74,6 +82,7 @@ class _EnrollCourseScreenState extends State<EnrollCourseScreen> {
       await _service.submitRequest(
         course: selected,
         enrollmentCode: _enrollmentCodeController.text,
+        registrationNumber: _registrationNumberController.text.trim(),
       );
 
       if (!mounted) return;
@@ -182,8 +191,18 @@ class _EnrollCourseScreenState extends State<EnrollCourseScreen> {
                     const SizedBox(height: 16),
                   ],
 
-                  // ধাপ ৩: Enrollment Code (course বাছার পর)
+                  // ধাপ ৩: Registration Number ও Enrollment Code (course বাছার পর)
                   if (selected != null) ...[
+                    TextField(
+                      controller: _registrationNumberController,
+                      enabled: !_isSubmitting,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'University Registration Number',
+                        prefixIcon: Icon(Icons.badge_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     TextField(
                       controller: _enrollmentCodeController,
                       enabled: !_isSubmitting,
