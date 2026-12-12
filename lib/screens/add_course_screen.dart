@@ -130,7 +130,7 @@ class _AddCourseScreenState extends State<AddCourseScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Student Enrollment Code',
                         helperText:
-                            'At least 8 characters. Share it with your classmates.',
+                            'At least 5 characters. Share it with your classmates.',
                         prefixIcon: Icon(Icons.vpn_key_outlined),
                       ),
                       validator: (value) {
@@ -138,8 +138,8 @@ class _AddCourseScreenState extends State<AddCourseScreen> {
                         if (text.isEmpty) {
                           return 'Please enter an enrollment code';
                         }
-                        if (text.length < 8) {
-                          return 'Enrollment code must be at least 8 characters';
+                        if (text.length < 5) {
+                          return 'Enrollment code must be at least 5 characters';
                         }
                         return null;
                       },

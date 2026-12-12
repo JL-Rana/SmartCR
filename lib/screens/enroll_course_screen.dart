@@ -79,7 +79,8 @@ class _EnrollCourseScreenState extends State<EnrollCourseScreen> {
     });
 
     try {
-      await _service.submitRequest(
+      // নিজের course হলে 'approved', অন্যের course হলে 'pending'
+      final status = await _service.submitRequest(
         course: selected,
         enrollmentCode: _enrollmentCodeController.text,
         registrationNumber: _registrationNumberController.text.trim(),
@@ -87,8 +88,12 @@ class _EnrollCourseScreenState extends State<EnrollCourseScreen> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enrollment request sent. Waiting for CR approval.'),
+        SnackBar(
+          content: Text(
+            status == 'approved'
+                ? 'You are enrolled in this course.'
+                : 'Enrollment request sent. Waiting for CR approval.',
+          ),
         ),
       );
       Navigator.of(context).pop();

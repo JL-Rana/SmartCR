@@ -4,6 +4,7 @@ import '../widgets/dashboard_scaffold.dart';
 import 'add_course_screen.dart';
 import 'enrollment_requests_screen.dart';
 import 'my_courses_screen.dart';
+import 'student_dashboard.dart';
 
 class CrDashboard extends StatelessWidget {
   final String name;
@@ -59,6 +60,20 @@ class CrDashboard extends StatelessWidget {
             },
             icon: const Icon(Icons.fact_check_outlined),
             label: const Text('Enrollment Requests'),
+          ),
+          const SizedBox(height: 12),
+          // একই account দিয়ে Student Dashboard; Back করলে এখানে ফিরে আসবে।
+          // role Firestore-এ 'CR'-ই থাকে, এখানে আসল role-ই পাঠানো হচ্ছে।
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => StudentDashboard(name: name, role: role),
+                ),
+              );
+            },
+            icon: const Icon(Icons.school_outlined),
+            label: const Text('Student Dashboard'),
           ),
         ],
       ),

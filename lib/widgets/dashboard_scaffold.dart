@@ -62,7 +62,13 @@ class DashboardScaffold extends StatelessWidget {
                       const SizedBox(height: 12),
                     ],
                     FilledButton.icon(
-                      onPressed: () => AuthService().logout(),
+                      onPressed: () {
+                        // CR যদি Student Dashboard-এর মতো উপরে খোলা কোনো screen থেকে
+                        // logout করে, আগে সব screen বন্ধ করে প্রথম screen-এ ফিরি,
+                        // তারপর logout। নইলে logout-এর পরও পুরোনো screen খোলা থেকে যেত।
+                        Navigator.of(context).popUntil((route) => route.isFirst);
+                        AuthService().logout();
+                      },
                       icon: const Icon(Icons.logout),
                       label: const Text('Logout'),
                     ),

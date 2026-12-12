@@ -11,10 +11,11 @@ class EnrollmentService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
   // =====================================================================
-  // Student: course খোঁজা ও enrollment request পাঠানো
+  // Student (এবং Student Dashboard ব্যবহারকারী CR): course খোঁজা ও enrollment
   // =====================================================================
 
-  /// logged-in Student-এর profile পড়ে এবং দরকারি তথ্য আছে কি না দেখে।
+  /// logged-in user-এর profile পড়ে এবং দরকারি তথ্য আছে কি না দেখে।
+  /// Student এবং CR (Student Dashboard থেকে) দুজনেই enroll করতে পারে।
   Future<Map<String, dynamic>> _myProfile() async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -27,8 +28,9 @@ class EnrollmentService {
       throw RequestException('Your profile was not found. Please log in again.');
     }
 
-    if (profile['role'] != 'Student') {
-      throw RequestException('Only students can enroll in courses.');
+    final role = profile['role'];
+    if (role != 'Student' && role != 'CR') {
+      throw RequestException('Your account cannot enroll in courses.');
     }
 
     final department = (profile['department'] ?? '') as String;
@@ -41,7 +43,7 @@ class EnrollmentService {
     return profile;
   }
 
-  /// Student-এর নিজের department-এ, এই Course Code-এর সব course খোঁজে।
+  /// নিজের department-এ, এই Course Code-এর সব course খোঁজে।
   /// অন্য department-এর course বা পুরো list কখনো আনা হয় না।
   Future<List<Map<String, dynamic>>> searchCourses(String courseCode) async {
     final code = courseCode.trim().toUpperCase();
@@ -64,7 +66,7 @@ class EnrollmentService {
         .toList();
   }
 
-  /// এই Student এই course-এ আগে request করেছে কি না।
+  /// এই user এই course-এ আগে request করেছে কি না।
   /// করে থাকলে তার status ফেরত দেয়, না করলে null।
   Future<String?> _existingStatus(String courseId, String uid) async {
     final snapshot = await _db
@@ -90,18 +92,20 @@ class EnrollmentService {
   }
 
   /// Enrollment request পাঠায় (নতুন request, অথবা rejected request আবার পাঠানো)।
+  /// ফেরত দেয় কোন status-এ সেভ হল: 'approved' (নিজের course) অথবা 'pending'।
   ///
+  /// - নিজের course হলে (course-এর `crUid` == নিজের UID) request সরাসরি `approved`
+  ///   হয়। এটা আসলে Firestore Rules জোর করে: Rules course document থেকে প্রকৃত
+  ///   `crUid` পড়ে মেলায়। অন্য কারও course হলে status অবশ্যই `pending`।
   /// - [registrationNumber] University Registration Number; খালি রাখা যায় না,
-  ///   শুরু-শেষের ফাঁকা জায়গা trim করে `studentRegistrationNumber` হিসেবে সেভ হয়।
-  ///   Rejected request আবার পাঠানোর সময়ও নতুন করে দিতে হয়।
+  ///   trim করে `studentRegistrationNumber` হিসেবে সেভ হয়।
   /// - Enrollment Code-এর plaintext কোথাও যায় না, শুধু SHA-256 hash যায়।
-  /// - Code সঠিক কি না সেটা Firestore Rules সার্ভারে মিলিয়ে দেখে।
-  /// - Document ID সবসময় `{courseId}_{studentUid}`, তাই duplicate হয় না।
+  ///   নিজের course-এও Rules code-এর hash মিলিয়ে দেখে।
+  /// - Document ID সবসময় `{courseId}_{uid}`, তাই duplicate হয় না।
   /// - Request আগে `rejected` থাকলে একই `set()` call document-টা পুরো নতুন করে
-  ///   লেখে: status আবার `pending`, `createdAt` নতুন, আর পুরোনো
-  ///   `reviewedAt` ও `reviewedBy` আপনাআপনি মুছে যায় (নতুন data-তে সেগুলো নেই)।
+  ///   লেখে (status `pending`, `createdAt` নতুন, `reviewedAt`/`reviewedBy` মুছে যায়)।
   /// - `pending` বা `approved` থাকলে পাঠানো যায় না।
-  Future<void> submitRequest({
+  Future<String> submitRequest({
     required Map<String, dynamic> course,
     required String enrollmentCode,
     required String registrationNumber,
@@ -121,11 +125,15 @@ class EnrollmentService {
       throw _alreadyRequested(existing);
     }
 
+    // নিজের course হলে approved, নইলে pending
+    final isOwnCourse = course['crUid'] == uid;
+    final status = isOwnCourse ? 'approved' : 'pending';
+
     // শুধু trim() করা হয়েছে (CR-এর code-ও trim করে সেভ করা হয়েছিল)
     final codeHash =
         sha256.convert(utf8.encode(enrollmentCode.trim())).toString();
 
-    // একই ID মানে একই Student + একই course = একটাই request
+    // একই ID মানে একই user + একই course = একটাই request
     final ref = _db.collection('enrollment_requests').doc('${courseId}_$uid');
 
     try {
@@ -144,7 +152,7 @@ class EnrollmentService {
         'studentSeason': profile['season'],
         'studentRegistrationNumber': regNumber,
         'codeHash': codeHash,
-        'status': 'pending',
+        'status': status,
         'createdAt': FieldValue.serverTimestamp(),
       });
     } on FirebaseException catch (e) {
@@ -159,13 +167,15 @@ class EnrollmentService {
       }
       rethrow;
     }
+
+    return status;
   }
 
   // =====================================================================
-  // Student: নিজের request ও enrolled course দেখা
+  // নিজের request ও enrolled course দেখা
   // =====================================================================
 
-  /// এই Student-এর নিজের সব enrollment request (live stream)।
+  /// এই user-এর নিজের সব enrollment request (live stream)।
   /// `studentUid` শর্তটা Firestore rules-এর সাথে মেলার জন্য জরুরি।
   /// একটাই `==` শর্ত, তাই আলাদা index লাগে না।
   /// Approved হলে enrolled, pending/rejected হলে শুধু status দেখানো screen-এর কাজ।
@@ -200,7 +210,8 @@ class EnrollmentService {
   }
 
   /// শুধু `status`, `reviewedAt`, `reviewedBy` বদলায়।
-  /// Request `pending` না থাকলে, বা CR এর মালিক না হলে Firestore rules আটকে দেবে।
+  /// Request `pending` না থাকলে, CR এর মালিক না হলে, বা request নিজের হলে
+  /// Firestore rules আটকে দেবে।
   Future<void> _review(String requestId, String newStatus) async {
     final user = _auth.currentUser;
     if (user == null) {
